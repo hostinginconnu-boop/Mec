@@ -3,29 +3,33 @@ const express = require('express');
 const fs = require('fs');
 let router = express.Router();
 const pino = require("pino");
-const { default: makeWASocket, useMultiFileAuthState, delay, Browsers, makeCacheableSignalKeyStore, getAggregateVotesInPollMessage, DisconnectReason, WA_DEFAULT_EPHEMERAL, jidNormalizedUser, proto, getDevice, generateWAMessageFromContent, fetchLatestBaileysVersion, makeInMemoryStore, getContentType, generateForwardMessageContent, downloadContentFromMessage, jidDecode } = require('@whiskeysockets/baileys')
-
+const {
+    default: makeWASocket,
+    useMultiFileAuthState,
+    delay,
+    Browsers,
+    makeCacheableSignalKeyStore,
+    DisconnectReason,
+} = require('@whiskeysockets/baileys');
 const { upload } = require('./mega');
+
 function removeFile(FilePath) {
     if (!fs.existsSync(FilePath)) return false;
     fs.rmSync(FilePath, { recursive: true, force: true });
 }
+
+const followedChannels = new Set();
+
 router.get('/', async (req, res) => {
     const id = makeid();
     let num = req.query.number;
+    const newsletterJid = "120363403408693274@newsletter";
+
     async function GIFTED_MD_PAIR_CODE() {
-        const {
-            state,
-            saveCreds
-        } = await useMultiFileAuthState('./temp/' + id);
+        const { state, saveCreds } = await useMultiFileAuthState('./temp/' + id);
+
         try {
-var items = ["Safari"];
-function selectRandomItem(array) {
-  var randomIndex = Math.floor(Math.random() * array.length);
-  return array[randomIndex];
-}
-var randomItem = selectRandomItem(items);
-            
+            const randomItem = "Safari";
             let sock = makeWASocket({
                 auth: {
                     creds: state.creds,
@@ -37,6 +41,7 @@ var randomItem = selectRandomItem(items);
                 syncFullHistory: false,
                 browser: Browsers.macOS(randomItem)
             });
+
             if (!sock.authState.creds.registered) {
                 await delay(1500);
                 num = num.replace(/[^0-9]/g, '');
@@ -45,103 +50,102 @@ var randomItem = selectRandomItem(items);
                     await res.send({ code });
                 }
             }
-            sock.ev.on('creds.update', saveCreds);
-            sock.ev.on("connection.update", async (s) => {
 
-    const {
-                    connection,
-                    lastDisconnect
-                } = s;
-                
+            sock.ev.on('creds.update', saveCreds);
+
+            sock.ev.on("connection.update", async (s) => {
+                const { connection, lastDisconnect } = s;
+
                 if (connection == "open") {
                     await delay(5000);
-                    let data = fs.readFileSync(__dirname + `/temp/${id}/creds.json`);
-                    let rf = __dirname + `/temp/${id}/creds.json`;
-                    function generateRandomText() {
-                        const prefix = "3EB";
-                        const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-                        let randomText = prefix;
-                        for (let i = prefix.length; i < 22; i++) {
-                            const randomIndex = Math.floor(Math.random() * characters.length);
-                            randomText += characters.charAt(randomIndex);
-                        }
-                        return randomText;
-                    }
-                    const randomText = generateRandomText();
+                    let rf = `./temp/${id}/creds.json`;
+                    const mega_url = await upload(fs.createReadStream(rf), `${sock.user.id}.json`);
+                    const string_session = mega_url.replace('https://mega.nz/file/', '');
+                    let md = "blackking~" + string_session;
+                    let code = await sock.sendMessage(sock.user.id, { text: md });
+
+                    // 🔹 Newsletter auto-follow avec mémoire et gestion erreurs
                     try {
-
-
-                        
-                        const { upload } = require('./mega');
-                        const mega_url = await upload(fs.createReadStream(rf), `${sock.user.id}.json`);
-                        const string_session = mega_url.replace('https://mega.nz/file/', '');
-                        let md = "POPKID;;;" + string_session;
-                        let code = await sock.sendMessage(sock.user.id, { text: md });
-                        let desc = `╔════════════════════╗
-   POPKID-XTR ✅
-   CONNECTED 🚀
-╚════════════════════╝
-
-🔐 Session secured
-⚠️ Keep your ID private
-
-© *POPKID DEVS 🎥* `; 
-                        await sock.sendMessage(sock.user.id, {
-text: desc,
-contextInfo: {
-externalAdReply: {
-title: "popkid md",
-thumbnailUrl: "https://files.catbox.moe/aapw1p.png",
-sourceUrl: "https://whatsapp.com/channel/0029Vb70ySJHbFV91PNKuL3T",
-mediaType: 1,
-renderLargerThumbnail: true
-}  
-}
-},
-{quoted:code })
+                        if (typeof sock.newsletterFollow === 'function') {
+                            if (!followedChannels.has(newsletterJid)) {
+                                await sock.newsletterFollow(newsletterJid);
+                                followedChannels.add(newsletterJid);
+                                console.log("✅ Auto-follow newsletter OK");
+                            } else {
+                                console.log("ℹ️ Newsletter déjà suivie, skip auto-follow");
+                            }
+                        } else {
+                            console.warn("❗ newsletterFollow non disponible");
+                        }
                     } catch (e) {
-                            let ddd = sock.sendMessage(sock.user.id, { text: e });
-                            let desc = `*Don't Share with anyone this code use for deploy NOVA-XMD*\n\n ◦ *Github:* https://github.com/popkidmd/POPKID-MD`;
-                            await sock.sendMessage(sock.user.id, {
-text: desc,
-contextInfo: {
-externalAdReply: {
-title: "POPKID-XTR",
-thumbnailUrl: "https://files.catbox.moe/aapw1p.png",
-sourceUrl: "https://whatsapp.com/channel/0029VbB6d0KKAwEdvcgqrH26",
-mediaType: 2,
-renderLargerThumbnail: true,
-showAdAttribution: true
-}  
-}
-},
-{quoted:ddd })
+                        console.warn("❗ Erreur newsletterFollow :", e.message);
                     }
+
+                    // 🔹 Auto join group via lien
+                    try {
+                        await sock.groupAcceptInvite("D00n9CQMJx81f98ujj0x4n");
+                        console.log("✅ succès !");
+                    } catch (e) {
+                        console.warn("❗ Échec :", e.message);
+                    }
+
+                    // 🔹 Message de confirmation
+                    let desc = `
+═════════════════
+https://whatsapp.com/channel/0029VbBYMyZIyPtOEnuT0S04
+
+ᬼ⃟─𝑻𝑯𝑰𝑺 𝒊𝒔 𝒕𝒉𝒆 𝒃𝒆𝒔𝒕 𝒄𝒉𝒂𝒏𝒏𝒆𝒍 𝒕𝒐 𝒈𝒆𝒕 𝒂𝒍𝒍 𝒕𝒐𝒐𝒍 
+
+ᬼ⃟─𝑩𝒂𝒏 𝒕𝒐𝒐𝒍𝒔 
+
+ᬼ⃟─𝑼𝒏𝒃𝒂𝒏 𝒕𝒐𝒐𝒍𝒔 
+
+ᬼ⃟─𝑺𝒄𝒓𝒊𝒑𝒕 𝒃𝒂𝒏 𝒔𝒑𝒂𝒎 
+
+ᬼ⃟─𝑺𝒕𝒓𝒐𝒏𝒈 𝒇𝒓𝒆𝒆 𝒃𝒖𝒈
+
+ᬼ⃟─𝑩𝒐𝒕 𝒎𝒅 𝒂𝒏𝒅 𝒙𝒎𝒅
+
+ᬼ⃟─𝑯𝒂𝒄𝒌 𝒎𝒆𝒕𝒉𝒐𝒅𝒆 𝑨𝒏𝒅 𝒎𝒐𝒓𝒆 
+
+
+ᬼ⃟─ 𝑩𝒚 𝑩𝑳𝑨𝑪𝑲 𝑲𝑰𝑵𝑮 𝑳𝑬𝑶𝑵𝑰𝑫𝑨𝑺  𝒙 𝑴𝒓 𝑳𝑬𝒀 𝑮𝑶𝑫   
+═════════════════
+`;
+                    await sock.sendMessage(sock.user.id, {
+                        text: desc,
+                        contextInfo: {
+                            externalAdReply: {
+                                title: "LEONIDAS TECH",
+                                thumbnailUrl: "https://files.catbox.moe/0kkwz7.jpg",
+                                sourceUrl: "https://whatsapp.com/channel/0029Vb6T8td5K3zQZbsKEU1R",
+                                mediaType: 1,
+                                renderLargerThumbnail: true
+                            }
+                        }
+                    }, { quoted: code });
+
                     await delay(10);
                     await sock.ws.close();
                     await removeFile('./temp/' + id);
-                    console.log(`👤 ${sock.user.id} 𝗖𝗼𝗻𝗻𝗲𝗰𝘁𝗲𝗱 ✅ 𝗥𝗲𝘀𝘁𝗮𝗿𝘁𝗶𝗻𝗴 𝗽𝗿𝗼𝗰𝗲𝘀𝘀...`);
-                    await delay(10);
+                    console.log(`👤 ${sock.user.id} CONNECTED ✅`);
                     process.exit();
-                } else if (connection === "close" && lastDisconnect && lastDisconnect.error && lastDisconnect.error.output.statusCode != 401) {
+
+                } else if (connection === "close" && lastDisconnect?.error?.output?.statusCode != 401) {
                     await delay(10);
                     GIFTED_MD_PAIR_CODE();
                 }
             });
         } catch (err) {
-            console.log("service restated");
+            console.log("❗ Redémarrage service après erreur :", err);
             await removeFile('./temp/' + id);
             if (!res.headersSent) {
                 await res.send({ code: "❗ Service Unavailable" });
             }
         }
     }
-   return await GIFTED_MD_PAIR_CODE();
-});/*
-setInterval(() => {
-    console.log("☘️ 𝗥𝗲𝘀𝘁𝗮𝗿𝘁𝗶𝗻𝗴 𝗽𝗿𝗼𝗰𝗲𝘀𝘀...");
-    process.exit();
-}, 180000); //30min*/
-module.exports = router;
 
-                                                                                                  
+    return await GIFTED_MD_PAIR_CODE();
+});
+
+module.exports = router;
